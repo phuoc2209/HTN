@@ -1,0 +1,194 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: htn-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${DB_NAME:-htn_cashflow}
+      MYSQL_USER: ${DB_USER:-htn_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-rootpassword}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./htn_cashflow.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - htn-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: htn-api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - GATEWAY_PORT=3000
+      - AUTH_SERVICE_URL=http://auth-service:3001
+      - TRANSACTIONS_SERVICE_URL=http://transactions-service:3002
+      - ATTENDANCE_SERVICE_URL=http://attendance-service:3003
+      - HR_SERVICE_URL=http://hr-service:3004
+      - ITSUPPORT_SERVICE_URL=http://itsupport-service:3005
+      - JWT_SECRET=${JWT_SECRET:-your-secret-key-change-in-production}
+    depends_on:
+      - auth-service
+      - transactions-service
+      - attendance-service
+      - hr-service
+      - itsupport-service
+    networks:
+      - htn-network
+    restart: unless-stopped
+
+  # Auth Service
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: htn-auth-service
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=${DB_NAME:-htn_cashflow}
+      - DB_USER=${DB_USER:-htn_user}
+      - DB_PASSWORD=${DB_PASSWORD:-rootpassword}
+      - JWT_SECRET=${JWT_SECRET:-your-secret-key-change-in-production}
+      - JWT_EXPIRES_IN=8h
+      - SERVICE_NAME=auth-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - htn-network
+    restart: unless-stopped
+
+  # Transactions Service
+  transactions-service:
+    build:
+      context: ./services/transactions-service
+      dockerfile: Dockerfile
+    container_name: htn-transactions-service
+    ports:
+      - "3002:3002"
+    environment:
+      - NODE_ENV=production
+      - PORT=3002
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=${DB_NAME:-htn_cashflow}
+      - DB_USER=${DB_USER:-htn_user}
+      - DB_PASSWORD=${DB_PASSWORD:-rootpassword}
+      - JWT_SECRET=${JWT_SECRET:-your-secret-key-change-in-production}
+      - SERVICE_NAME=transactions-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - htn-network
+    restart: unless-stopped
+
+  # Attendance Service
+  attendance-service:
+    build:
+      context: ./services/attendance-service
+      dockerfile: Dockerfile
+    container_name: htn-attendance-service
+    ports:
+      - "3003:3003"
+    environment:
+      - NODE_ENV=production
+      - PORT=3003
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=${DB_NAME:-htn_cashflow}
+      - DB_USER=${DB_USER:-htn_user}
+      - DB_PASSWORD=${DB_PASSWORD:-rootpassword}
+      - JWT_SECRET=${JWT_SECRET:-your-secret-key-change-in-production}
+      - SERVICE_NAME=attendance-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - htn-network
+    restart: unless-stopped
+
+  # HR Service
+  hr-service:
+    build:
+      context: ./services/hr-service
+      dockerfile: Dockerfile
+    container_name: htn-hr-service
+    ports:
+      - "3004:3004"
+    environment:
+      - NODE_ENV=production
+      - PORT=3004
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=${DB_NAME:-htn_cashflow}
+      - DB_USER=${DB_USER:-htn_user}
+      - DB_PASSWORD=${DB_PASSWORD:-rootpassword}
+      - JWT_SECRET=${JWT_SECRET:-your-secret-key-change-in-production}
+      - SERVICE_NAME=hr-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - htn-network
+    restart: unless-stopped
+
+  # IT Support Service
+  itsupport-service:
+    build:
+      context: ./services/itsupport-service
+      dockerfile: Dockerfile
+    container_name: htn-itsupport-service
+    ports:
+      - "3005:3005"
+    environment:
+      - NODE_ENV=production
+      - PORT=3005
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=${DB_NAME:-htn_cashflow}
+      - DB_USER=${DB_USER:-htn_user}
+      - DB_PASSWORD=${DB_PASSWORD:-rootpassword}
+      - JWT_SECRET=${JWT_SECRET:-your-secret-key-change-in-production}
+      - SERVICE_NAME=itsupport-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - htn-network
+    restart: unless-stopped
+
+networks:
+  htn-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+
+
+
+
+
+
+
+
+
+
